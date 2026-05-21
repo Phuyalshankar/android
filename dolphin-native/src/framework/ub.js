@@ -170,6 +170,21 @@ const ub = {
         tw.split(/\s+/).forEach(p => {
             if (!p || p.startsWith('//')) return;
 
+            // ── dark: prefix → auto theme support ─────────────────────────
+            if (p.startsWith('dark:')) {
+                const inner = p.slice(5);
+                if (!props.darkProps) props.darkProps = {};
+                const darkParsed = ub.parseTW(inner);
+                Object.assign(props.darkProps, darkParsed);
+                delete props.darkProps.bindings;
+                props.autoTheme = true;
+                return;
+            }
+
+            // ── invert ────────────────────────────────────────────────────
+            if (p === 'invert') { props.invert = true; return; }
+            if (p === 'invert-0') { props.invert = false; return; }
+
             // ── State bindings ────────────────────────────────────────────
             if (p.includes('stateKey:')) {
                 let key = '';
@@ -642,6 +657,45 @@ const ub = {
         const base = parts[0];
         if (tailwindColors[base]) return tailwindColors[base];
         return str;
+    },
+
+    invertColor(name) {
+        if (!name) return name;
+        const str = String(name).trim().toLowerCase();
+        if (str === 'white') return 'black';
+        if (str === 'black') return 'white';
+        if (str === 'transparent') return 'transparent';
+
+        const inverseMap = {
+            'blue-50': 'blue-950', 'blue-100': 'blue-900', 'blue-200': 'blue-800',
+            'blue-300': 'blue-700', 'blue-400': 'blue-600', 'blue-500': 'blue-500',
+            'blue-600': 'blue-400', 'blue-700': 'blue-300', 'blue-800': 'blue-200',
+            'blue-900': 'blue-100', 'blue-950': 'blue-50',
+            'gray-50': 'gray-950', 'gray-100': 'gray-900', 'gray-200': 'gray-800',
+            'gray-300': 'gray-700', 'gray-400': 'gray-600', 'gray-500': 'gray-500',
+            'gray-600': 'gray-400', 'gray-700': 'gray-300', 'gray-800': 'gray-200',
+            'gray-900': 'gray-100', 'gray-950': 'gray-50',
+        };
+
+        if (inverseMap[str]) return inverseMap[str];
+
+        const parts = str.split('-');
+        const shade = parseInt(parts[parts.length - 1]);
+        if (!isNaN(shade)) {
+            const inverseShade = 1000 - shade;
+            parts[parts.length - 1] = String(inverseShade);
+            return parts.join('-');
+        }
+        return str;
+    },
+
+    applyInvert(props) {
+        if (!props || !props.invert) return props;
+        const result = Object.assign({}, props);
+        if (result.bg)    result.bg    = ub.invertColor(result.bg);
+        if (result.color) result.color = ub.invertColor(result.color);
+        if (result.borderColor) result.borderColor = ub.invertColor(result.borderColor);
+        return result;
     },
 
     packAnimation(anim) {
