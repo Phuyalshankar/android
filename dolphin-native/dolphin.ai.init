@@ -1,0 +1,79 @@
+# 🐬 Dolphin Native: Hybrid UI Framework Initialization Guide
+
+Welcome to the Dolphin Native project! This guide is designed to help any AI agent or developer quickly understand the project's purpose, architecture, and development workflow.
+
+## 1. Project Purpose
+Dolphin Native is a **Hybrid UI Framework** that bridges the gap between Web development (React/JSX) and Native performance (Android/Kotlin). It allows developers to write UI in standard JSX/HTML and render it using high-performance Native Android components.
+
+## 2. Core Architecture
+The framework follows a "Web-to-Native" compilation and transmission pipeline:
+
+1.  **UI Entry Point (`DemoApp/app.jsx`)**: The developer writes the UI using standard JSX or custom Dolphin components.
+2.  **Hybrid Parser (`src/parser/HybridParser.js`)**: Converts standard HTML tags (div, p, button, input) into framework-recognized component schemas.
+3.  **Binary Compilation (Titan Protocol)**: 
+    - `src/framework/ub.js` (The Utility Engine) parses Tailwind-like classes and maps them to a custom 16-byte binary protocol called **Titan**.
+    - `src/ui/UniversalUIImporter.js` packs the UI schema, styles, and data into a compact binary buffer.
+4.  **Dev Server (`app.js`)**: A Node.js server that broadcasts the compiled Titan binary over TCP (port 9091) and HTTP to connected devices.
+5.  **Native Runtime (Android Kotlin)**:
+    - `ViewFactory.kt`: The main rendering dispatcher. It receives the binary, parses it byte-by-byte, and delegates rendering either to dedicated layout extension files or the **Plugin Registry**.
+    - `ViewFactoryLayouts.kt`: Extension file housing layout container builders (`createColumn`, `createRow`, `createListView`).
+    - **Plugin System (`plugin/`)**: Decouples third-party custom components (e.g., `<VideoPlayer>` / `0x50` mapping) using `DolphinPluginRegistry` and the `DolphinUIPlugin` interface.
+    - `DolphinStateEngine.kt`: Handles reactive state binding, allowing the UI to update dynamically based on user input or state changes.
+
+## 3. Directory Structure
+- `/src/framework/`: Core Node.js framework logic (Utility parsing, compilation).
+- `/src/ui/`: Binary protocol implementation (UniversalUIImporter).
+- `/src/parser/`: HTML-to-Schema transformation logic.
+- `/runtime/android/`: The Native Runtime codebase (Kotlin).
+  - `ViewFactory.kt`: Core dispatcher and basic UI builders.
+  - `ViewFactoryLayouts.kt`: Layout container extension builders.
+  - `plugin/DolphinPluginRegistry.kt`: Plugin registration and lookup engine.
+  - `plugin/DolphinUIPlugin.kt`: Modular component building interface.
+  - `plugin/VideoPlayerPlugin.kt`: Example external UI plugin.
+  - `DolphinFormEngine.kt`: Specialized form renderer.
+- `/.dolphin-android/`: The Android Studio compile sandbox automatically compiled by `dolphin android build`.
+- `/DemoApp/`: Development folder containing `app.jsx` and asset bundles.
+
+## 4. Development Workflow
+
+### Build Commands
+- **Android App (Clean Build)**: 
+  - Command: `node bin/dolphin-mobile.js android build` (Automatic compile, setup, Gradle execution and APK generation).
+  - *Note: The builder automatically copies all root Kotlin files and `plugin/` or `hardware/` folders to the build directory.*
+- **JS Bundle Build**: `npm run build` (Inside root or DemoApp folder).
+
+### Dev Server (Hot-Patching)
+- **Run Command**: `npm run dev`
+- **Working Directory**: `d:\dolphin-native\dolphin-native`
+- This server watches your files and broadcasts binary updates to connected devices.
+
+## 5. Important: app.jsx vs app.js
+- **Source File (`app.jsx`)**: Always perform your UI development in `app.jsx`. It supports JSX and modern JS features.
+- **Generated/Logic File (`app.js`)**: Do NOT edit the UI here if an `app.jsx` exists. The framework compiles `app.jsx` on-the-fly. Editing `app.js` for UI may cause your changes to be overwritten or ignored by the hot-patcher.
+
+## 6. Troubleshooting Hotpatch Problems
+**Why does Hotpatch fail?**
+1. **Connection Lost**: The TCP connection on port 9091 is interrupted. Ensure your device is pingable or USB debugging is active.
+2. **ADB Reverse**: If using USB, run `adb reverse tcp:9091 tcp:9091`.
+3. **Binary Mismatch**: If you change core protocol files (like `ub.js`), you may need to restart the dev server and potentially rebuild the Android app.
+4. **Caching**: If changes aren't reflecting, restart the dev server. It clears the Node.js `require` cache on every file change, but sometimes a hard restart is safer.
+
+## 7. Key Files & Paths
+- **UI Entry**: `d:\dolphin-native\dolphin-native\DemoApp\app.jsx`
+- **Style Brain**: `src/framework/ub.js`
+- **Native Engine Dispatcher**: `runtime/android/ViewFactory.kt`
+- **Native Layout Engine**: `runtime/android/ViewFactoryLayouts.kt`
+- **Plugin System Core**: `runtime/android/plugin/DolphinPluginRegistry.kt`
+
+---
+*Dolphin Native - Speed of Web, Power of Native.*
+
+### डिबगिङ टिप्स (Troubleshooting):
+१. **एक्शन वा हठप्याच चल्दैन?**: `adb reverse tcp:9091 tcp:9091` चलाउनुहोस् (TCP पोर्ट 9091 र HTTP पोर्ट 9090 प्रयोग गरिन्छ)।
+२. **लग हेर्ने**: एन्ड्रोइड स्टुडियोको Logcat मा `MainActivity` र `DolphinPluginRegistry` फिल्टर गर्नुहोस्।
+३. **नयाँ कम्पोनेन्ट थप्ने तरिका (Extensibility)**: 
+   - नयाँ UI कम्पोनेन्ट थप्न कोर `ViewFactory.kt` लाई नछुनुहोस्। 
+   - `runtime/android/plugin/` डाइरेक्टरी भित्र `DolphinUIPlugin` इन्टरफेस इम्प्लिमेन्ट गरेर आफ्नो कम्पोनेन्ट बनाउनुहोस् र त्यसलाई `DolphinPluginRegistry.kt` मा दर्ता गर्नुहोस्।
+४. **लेआउट सम्बन्धी काम**: कन्टेनर र लेआउट सम्बन्धी कोडहरू `ViewFactoryLayouts.kt` मा हेर्नुहोस्।
+५. **अपडेट**: `app.jsx` मा सेभ गरेपछि डिभाइस रिफ्रेस भएको निश्चित गर्नुहोस्।
+

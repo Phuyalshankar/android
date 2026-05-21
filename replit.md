@@ -1,14 +1,15 @@
-# [Project name]
+# DolphinJS Native — Hybrid UI Framework
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+HTML/JSX/Tailwind/MUI/Bootstrap code लाई Native Android binary मा compile गर्ने cross-platform framework.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- `pnpm --filter @workspace/api-server run dev` — API server चलाउनुहोस् (port 5000)
+- `pnpm --filter @workspace/dolphin-native run dev` — Dolphin dev server (hot-patch)
+- `pnpm run typecheck` — सबै packages TypeCheck
+- `pnpm run build` — typecheck + build
+- `pnpm --filter @workspace/api-spec run codegen` — API hooks/Zod schemas regenerate
+- `pnpm --filter @workspace/db run push` — DB schema push (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
@@ -19,27 +20,67 @@ _Replace the heading above with the project's name, and this line with one sente
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
+- **DolphinJS v4.0.0** — HTML/JSX → Native Android binary (Titan 16-byte protocol)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `dolphin-native/` — DolphinJS framework (source of truth for Titan binary protocol)
+  - `src/index.js` — main exports
+  - `src/ui/UniversalUIImporter.js` — Titan 16-byte schema → binary compiler
+  - `src/ui/CDNStyleBridge.js` — HTML/Bootstrap/MUI → UI schema bridge
+  - `src/framework/ub.js` — Tailwind class parser & color engine
+  - `src/framework/DolphinFramework.js` — top-level app creation API
+  - `src/integration/DolphinTitanBridge.js` — unified HTML/Schema/Binary bridge
+  - `src/compiler/DolphinCompiler.js` — HTML → Dolphin binary (NORMAL/NATIVE/EMBEDDED)
+  - `runtime/android/` — Native Kotlin runtime (ViewFactory, Plugin system)
+  - `runtime/ios/` — Native Swift runtime
+- `artifacts/api-server/src/routes/dolphin.ts` — REST API for Dolphin compilation
+
+## Dolphin API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/dolphin/health` | Framework version & health |
+| GET | `/api/dolphin/platforms` | Supported platforms: NORMAL, NATIVE, EMBEDDED |
+| POST | `/api/dolphin/compile/html` | HTML string → binary (base64) |
+| POST | `/api/dolphin/compile/schema` | UI Schema (Tailwind/MUI/Bootstrap) → Titan binary |
+| POST | `/api/dolphin/parse/html` | HTML → UI Schema (intermediate step) |
+
+### Example: Compile HTML with Bootstrap/MUI/Tailwind
+```bash
+curl -X POST /api/dolphin/compile/html \
+  -H "Content-Type: application/json" \
+  -d '{"html":"<div class=\"card p-4\"><button class=\"btn btn-primary MuiButton-root\">Login</button></div>","platform":"NATIVE"}'
+```
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Titan 16-byte binary protocol: each UI component encoded in exactly 16 bytes, sent over TCP (port 9091) to Android device
+- CDNStyleBridge auto-maps Bootstrap (`btn`, `card`, `form-control`) and MUI (`MuiButton-root`, `MuiCard-root`) classes to native component types
+- `ub.js` (Utility Brain) handles full Tailwind v3 class parsing — spacing, colors, typography, flex/grid, animations
+- UniversalUIImporter supports recursive UI trees; leaf nodes (Text, Button, Image) never recurse into children
+- Plugin system in `runtime/android/plugin/` allows adding custom native components without touching core ViewFactory
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- DolphinJS: write UI once in HTML/JSX/Tailwind/MUI/Bootstrap → render as native Android views
+- REST API to compile and stream Titan binaries from any backend
+- Hot-patch dev server: live reload on device without APK rebuild
+- State engine: reactive UI updates via TCP state patches
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Reply in Nepali (नेपाली)
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- `dolphin-native` is a CommonJS (Node.js) package — do NOT import with ESM `import` in TypeScript files, use `require()` inside route handlers
+- After editing `ub.js` or core protocol files, restart the dev server and rebuild Android app (binary format change)
+- `createApp()` returns `DolphinApp`, not `DolphinFramework` — use `.screen()` method (not `.registerScreen()`) on the returned instance
+- Native runtime files in `runtime/android/` are Kotlin — requires Android SDK + Gradle to build APK
 
 ## Pointers
 
+- See `dolphin-native/dolphin.ai.init` — full architecture guide for AI agents
+- See `dolphin-native/MASTER_DEBUG_GUIDE.md` — debugging TCP, hotpatch, binary issues
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details

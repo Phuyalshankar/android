@@ -1,0 +1,11 @@
+node_modules/
+.dolphin-android/
+dist/
+brain/
+*.apk
+*.dolp
+*.bin
+*.h
+*.json
+.gemini/
+.antigravity/
